@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#c8623f">
+<title>ClayOS</title>
+<style>
+:root{--bg:#f5f1e8;--card:#fffdf8;--ink:#2b2620;--mute:#7b7266;--line:#e4dccb;--acc:#c8623f;--serif:ui-serif,"Iowan Old Style",Palatino,Georgia,serif}
+[data-theme=dark]{--bg:#201d19;--card:#2b2722;--ink:#f1ebdf;--mute:#a89e8e;--line:#423c33}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 13px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+input,textarea{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 11px;width:100%}
+h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.25}
+a{color:var(--acc)}
+.layer{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .5s}
+#boot{background:#161412;color:#d9d0c0;align-items:flex-start;justify-content:flex-start;padding:max(24px,env(safe-area-inset-top)) 22px;font:13px/1.7 ui-monospace,Menlo,monospace}
+#boot button{display:block;width:min(340px,100%);text-align:left;background:none;color:inherit;border-color:#4a443b;margin-top:8px}
+#boot button.sel{background:var(--acc);border-color:var(--acc);color:#fff}
+#splash{background:var(--bg);z-index:8999}
+.mark{width:96px;height:96px;border-radius:30px;background:var(--acc);display:grid;place-items:center;animation:pop .8s cubic-bezier(.2,1.5,.4,1)}
+.mark i{width:44px;height:44px;border:8px solid #fff8ee;border-radius:50% 50% 50% 6px}
+#splash h1{font-size:40px;margin-top:18px}
+.bar{width:180px;height:4px;background:var(--line);border-radius:4px;margin-top:26px;overflow:hidden}
+.bar b{display:block;height:100%;background:var(--acc);animation:fill 1.8s forwards}
+@keyframes pop{from{transform:scale(.3) rotate(-40deg);opacity:0}}
+@keyframes fill{from{width:0}to{width:100%}}
+#desk{position:fixed;inset:0;display:flex;flex-direction:column}
+#desk.w1{background:radial-gradient(circle at 85% 10%,#c8623f33,transparent 45%),radial-gradient(circle at 10% 90%,#8a9a7233,transparent 45%),var(--bg)}
+#desk.w2{background:linear-gradient(160deg,#e7b89a55,#c8623f44),var(--bg)}
+#desk.w3{background:repeating-radial-gradient(circle at 50% 120%,transparent 0 38px,#c8623f14 38px 40px),var(--bg)}
+#top{display:flex;justify-content:space-between;padding:calc(8px + env(safe-area-inset-top)) 18px 8px;font-size:13px;color:var(--mute)}
+#home{flex:1;overflow:auto;padding:14px 18px}
+#greet{font-size:clamp(24px,5vw,36px);margin:6px 0 22px}
+#icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:18px 8px;max-width:760px}
+.ic{background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;min-width:0}
+.ic span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;font-size:28px;background:var(--card);border:1px solid var(--line);box-shadow:0 3px 10px #0001;flex:none}
+#dock{display:flex;gap:8px;justify-content:safe center;padding:8px 8px calc(8px + env(safe-area-inset-bottom));position:relative;z-index:8000;overflow-x:auto}
+#dock button{font-size:20px;min-width:46px;height:44px;flex:none}
+#dock button.on{border-color:var(--acc);box-shadow:inset 0 -3px var(--acc)}
+.win{position:absolute;display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #0004;overflow:hidden;resize:both;min-width:300px;min-height:240px;animation:up .2s}
+@keyframes up{from{transform:translateY(14px);opacity:0}}
+.win.max{inset:36px 8px 66px!important;width:auto!important;height:auto!important;resize:none}
+.tb{display:flex;align-items:center;gap:8px;padding:7px 8px 7px 14px;background:var(--card);border-bottom:1px solid var(--line);cursor:grab;touch-action:none;user-select:none;font-family:var(--serif)}
+.tb b{flex:1;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb button{width:30px;height:28px;padding:0;border:0}
+.body{flex:1;overflow:auto;padding:16px;min-height:0}
+.body.frame{padding:0;background:#fff}
+iframe{width:100%;height:100%;border:0;display:block}
+.dragging iframe{pointer-events:none}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;display:flex;gap:12px;align-items:center}
+.card .grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.mute{color:var(--mute);font-size:13px}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+pre{background:#1d1a17;color:#efe7d8;padding:12px;border-radius:12px;overflow:auto;font-size:12px;margin:10px 0}
+.body p,.body ul{margin:8px 0}.body ul{padding-left:20px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:80px;background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:20px;z-index:9500;max-width:92vw;display:none}
+@media(max-width:700px){.win{inset:0 0 calc(61px + env(safe-area-inset-bottom)) 0!important;width:auto!important;height:auto!important;border-radius:0;resize:none;padding-top:env(safe-area-inset-top)}.win .mx{display:none}}
+</style>
+</head>
+<body>
+<div id="desk">
+  <div id="top"><span>ClayOS 1.0</span><span id="clock"></span></div>
+  <div id="home"><h1 id="greet"></h1><div id="icons"></div></div>
+  <div id="wins"></div>
+  <div id="dock"></div>
+</div>
+<div id="splash" class="layer" hidden><div class="mark"><i></i></div><h1>ClayOS</h1><p class="mute">shaped with care</p><div class="bar"><b></b></div></div>
+<div id="boot" class="layer"></div>
+<div id="toast"></div>
+<noscript>ClayOS needs JavaScript.</noscript>
+<script>
+'use strict';
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function el(html){const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstChild}
+let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',3500)}
+
+/* ---------- storage: IndexedDB, falls back to memory ---------- */
+const fresh=()=>({installed:{},repos:[],notes:'',appData:{},settings:{theme:'light',wall:'w1',acc:'#c8623f',name:'',quick:false}});
+let S=fresh(),db=null,saveT;
+function openDB(){return new Promise(res=>{try{const r=indexedDB.open('clayos',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=r.onblocked=()=>res(null)}catch(e){res(null)}setTimeout(()=>res(null),1500)})}
+async function load(){db=await openDB();if(!db)return;await new Promise(res=>{const q=db.transaction('kv').objectStore('kv').get('state');q.onsuccess=()=>{if(q.result){const d=fresh();S={...d,...q.result,settings:{...d.settings,...q.result.settings}}}res()};q.onerror=res})}
+function flush(){clearTimeout(saveT);if(!db)return;try{db.transaction('kv','readwrite').objectStore('kv').put(S,'state')}catch(e){toast('Could not save: storage may be full')}}
+function save(){clearTimeout(saveT);saveT=setTimeout(flush,200)}
+addEventListener('pagehide',flush);
+
+/* ---------- apps & windows ---------- */
+const APPS={},wins={};let z=10,safe=false;
+function app(id,name,icon,desc,run,optional){APPS[id]={id,name,icon,desc,run,optional}}
+function info(id){if(APPS[id])return APPS[id];const a=S.installed[id];return a&&a.meta?{id,...a.meta}:null}
+function myApps(){return [...Object.keys(APPS).filter(id=>!APPS[id].optional||S.installed[id]),...Object.keys(S.installed).filter(id=>!APPS[id])]}
+function home(){
+  const h=new Date().getHours(),n=S.settings.name;
+  $('#greet').textContent=(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+(n?', '+n:'')+(safe?' (safe mode)':'');
+  const g=$('#icons');g.innerHTML='';
+  myApps().forEach(id=>{const a=info(id),b=el(`<button class="ic"><span class="tile">${esc(a.icon)}</span><span>${esc(a.name)}</span></button>`);b.onclick=()=>launch(id);g.append(b)});
+  dock();
+}
+function dock(){
+  const d=$('#dock');d.innerHTML='';
+  const hb=el('<button title="Home">⌂</button>');hb.onclick=()=>Object.values(wins).forEach(w=>w.node.hidden=true);d.append(hb);
+  [...new Set(['store','docs',...Object.keys(wins)])].forEach(id=>{const a=info(id);if(!a)return;const b=el(`<button title="${esc(a.name)}" class="${wins[id]?'on':''}">${esc(a.icon)}</button>`);b.onclick=()=>launch(id);d.append(b)});
+}
+function focusWin(id){const w=wins[id];if(!w)return;w.node.hidden=false;w.node.style.zIndex=++z}
+function closeWin(id){const w=wins[id];if(!w)return;w.stop&&w.stop();w.node.remove();delete wins[id];dock()}
+function launch(id){
+  const a=info(id);if(!a)return toast('App not found');
+  if(wins[id])return focusWin(id);
+  const n=Object.keys(wins).length%6;
+  const node=el(`<div class="win" style="left:${40+n*34}px;top:${44+n*26}px;width:min(680px,88vw);height:min(540px,74vh)"><div class="tb"><b>${esc(a.icon)} ${esc(a.name)}</b><button class="mn" aria-label="Minimise">–</button><button class="mx" aria-label="Maximise">▢</button><button class="x" aria-label="Close">✕</button></div><div class="body"></div></div>`);
+  const w=wins[id]={node};$('#wins').append(node);
+  node.onpointerdown=()=>node.style.zIndex=++z;
+  $('.mn',node).onclick=()=>node.hidden=true;
+  $('.mx',node).onclick=()=>node.classList.toggle('max');
+  $('.x',node).onclick=()=>closeWin(id);
+  const tb=$('.tb',node);
+  tb.onpointerdown=e=>{
+    if(e.target.tagName==='BUTTON'||innerWidth<=700||node.classList.contains('max'))return;
+    const dx=e.clientX-node.offsetLeft,dy=e.clientY-node.offsetTop;tb.setPointerCapture(e.pointerId);node.classList.add('dragging');
+    tb.onpointermove=m=>{node.style.left=Math.min(innerWidth-60,Math.max(60-node.offsetWidth,m.clientX-dx))+'px';node.style.top=Math.min(innerHeight-90,Math.max(0,m.clientY-dy))+'px'};
+    tb.onpointerup=tb.onpointercancel=()=>{tb.onpointermove=null;node.classList.remove('dragging')};
+  };
+  const body=$('.body',node);
+  if(APPS[id])w.stop=APPS[id].run(body,w);else runRemote(body,w,id);
+  focusWin(id);dock();
+}
+addEventListener('blur',()=>setTimeout(()=>{const f=document.activeElement;if(f&&f.tagName==='IFRAME'){const w=f.closest('.win');if(w)w.style.zIndex=++z}}));
+
+/* ---------- sandbox for third-party apps ---------- */
+function runRemote(body,w,id){
+  const a=S.installed[id];
+  if(safe){body.textContent='Third-party apps are off in safe mode. Reboot normally to run them.';return}
+  const seed=JSON.stringify(S.appData[id]||{}).replace(/</g,'\\u003c');
+  const shim=`<script>(()=>{const d=Object.assign(Object.create(null),${seed}),send=()=>parent.postMessage({clay:'data',d:{...d}},'*');const s={getItem:k=>k in d?d[k]:null,setItem(k,v){d[k]=String(v);send()},removeItem(k){delete d[k];send()},clear(){for(const k in d)delete d[k];send()},key:i=>Object.keys(d)[i]??null,get length(){return Object.keys(d).length}};for(const n of['localStorage','sessionStorage'])try{Object.defineProperty(window,n,{value:n==='localStorage'?s:{...s,setItem(){},getItem:()=>null},configurable:true})}catch(e){}})()<\/script>`;
+  const head=(a.base?`<base href="${esc(a.base)}">`:'')+shim;
+  let html=a.html;
+  const m=html.match(/<head(\s[^>]*)?>/i)||html.match(/<!doctype[^>]*>/i);
+  html=m?html.slice(0,m.index+m[0].length)+head+html.slice(m.index+m[0].length):head+html;
+  const f=document.createElement('iframe');
+  f.setAttribute('sandbox','allow-scripts allow-forms allow-modals allow-pointer-lock allow-popups');
+  f.srcdoc=html;body.className='body frame';body.append(f);w.frame=f;
+}
+addEventListener('message',e=>{
+  if(!e.data||e.data.clay!=='data')return;
+  const id=Object.keys(wins).find(k=>wins[k].frame&&wins[k].frame.contentWindow===e.source);
+  if(!id||JSON.stringify(e.data.d).length>500000)return;
+  S.appData[id]=e.data.d;save();
+});
+
+/* ---------- GitHub repos ---------- */
+function parseRepo(s){const m=s.trim().replace(/^(https?:\/\/)?(www\.)?github\.com\//i,'').replace(/^git@github\.com:/,'').match(/^([\w.-]+)\/([\w.-]+?)(\.git)?([\/?#].*)?$/);return m?m[1]+'/'+m[2]:null}
+function parseTxt(t,fallback){
+  const meta={name:'',icon:'',description:'',author:'',version:'',category:''},rest=[];
+  t.replace(/^\uFEFF/,'').split(/\r?\n/).forEach(line=>{const m=line.match(/^\s*(name|icon|description|author|version|category)\s*:\s*(.*)$/i);if(m)meta[m[1].toLowerCase()]=m[2].trim();else if(line.trim()&&line.trim()!=='---')rest.push(line.trim())});
+  if(!meta.name)meta.name=rest.shift()||fallback;
+  if(!meta.description)meta.description=rest.join(' ');
+  meta.name=meta.name.slice(0,40);meta.description=meta.description.slice(0,500);
+  meta.icon=Array.from(meta.icon||'📦').slice(0,2).join('');
+  return meta;
+}
+const enc=p=>p.split('/').map(encodeURIComponent).join('/');
+async function get(url,json){
+  const r=await fetch(url,{cache:'no-cache'});
+  if(!r.ok)throw Error(r.status===404?'Not found. Is the repo public and spelled right?':(r.status===403||r.status===429)?'GitHub rate limit reached. Try again in an hour.':'GitHub error '+r.status);
+  return json?r.json():r.text();
+}
+async function scanRepo(full){
+  const api='https://api.github.com/repos/'+full,r=await get(api,true);
+  const tree=await get(api+'/git/trees/'+encodeURIComponent(r.default_branch)+'?recursive=1',true);
+  const files=new Set(tree.tree.filter(f=>f.type==='blob').map(f=>f.path));
+  const htmls=[...files].filter(p=>/\.html?$/i.test(p));
+  const paired=htmls.map(p=>{const stem=p.replace(/\.html?$/i,'');const txt=[stem+'.txt',stem+'.TXT'].find(x=>files.has(x));return txt?{path:p,txt}:null}).filter(Boolean);
+  const raw=`https://raw.githubusercontent.com/${r.full_name}/${enc(r.default_branch)}/`;
+  const apps=[];
+  for(const p of paired.slice(0,40)){
+    try{apps.push({id:'gh:'+r.full_name+'/'+p.path,path:p.path,url:raw+enc(p.path),
+      base:`https://cdn.jsdelivr.net/gh/${r.full_name}@${enc(r.default_branch)}/`+enc(p.path.replace(/[^\/]*$/,'')),
+      meta:parseTxt(await get(raw+enc(p.txt)),p.path.split('/').pop().replace(/\.html?$/i,''))})}catch(e){}
+  }
+  return {full:r.full_name,desc:r.description||'',stars:r.stargazers_count,branch:r.default_branch,url:r.html_url,apps,
+    missing:htmls.filter(p=>!paired.some(x=>x.path===p)),partial:!!tree.truncated||paired.length>40};
+}
+async function addRepo(input){
+  const full=parseRepo(input);if(!full)throw Error('Use owner/repo or a github.com link');
+  const repo=await scanRepo(full);
+  const i=S.repos.findIndex(x=>x.full.toLowerCase()===repo.full.toLowerCase());
+  if(i<0)S.repos.push(repo);else S.repos[i]=repo;
+  save();return repo;
+}
+async function installRemote(x,repo){
+  const html=await get(x.url);
+  if(html.length>2000000)throw Error('App is over 2 MB');
+  S.installed[x.id]={meta:x.meta,html,base:x.base,repo};save();home();
+}
+function uninstall(id){closeWin(id);delete S.installed[id];delete S.appData[id];save();home()}
+
+/* ---------- App Store ---------- */
+let storeDraw=null;
+app('store','App Store','🛍️','Get apps and add GitHub repos',body=>{
+  let tab='Discover',q='';
+  body.innerHTML='<h2>App Store</h2><div class="tabs"></div><div></div>';
+  const tabs=$('.tabs',body),out=tabs.nextElementSibling;
+  function card(icon,name,sub,id,getter){
+    const c=el(`<div class="card"><span class="tile">${esc(icon)}</span><div class="grow"><b>${esc(name)}</b><div class="mute">${esc(sub)}</div></div><div class="row"></div></div>`),r=$('.row',c);
+    const btn=(t,cls,fn)=>{const b=el(`<button class="${cls}">${t}</button>`);b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){toast(e.message)}b.disabled=false};r.append(b)};
+    if(S.installed[id]){btn('Open','pri',()=>launch(id));if(getter&&!APPS[id])btn('Update','',async()=>{closeWin(id);await getter();toast('Updated')});btn('Remove','',()=>{uninstall(id);draw()})}
+    else btn('Get','pri',async()=>{await getter();draw();toast(name+' installed')});
+    return c;
+  }
+  const match=(...s)=>s.join(' ').toLowerCase().includes(q);
+  function list(){
+    const box=$('#list',out);box.innerHTML='';
+    if(tab==='Discover'){
+      Object.values(APPS).filter(a=>a.optional&&match(a.name,a.desc)).forEach(a=>box.append(card(a.icon,a.name,a.desc,a.id,async()=>{S.installed[a.id]={builtin:true};save();home()})));
+      S.repos.forEach(rp=>rp.apps.filter(x=>match(x.meta.name,x.meta.description,x.meta.category,rp.full)).forEach(x=>box.append(card(x.meta.icon,x.meta.name,[x.meta.description,'from '+rp.full].filter(Boolean).join(' · '),x.id,()=>installRemote(x,rp.full)))));
+    }else{
+      Object.keys(S.installed).map(info).filter(a=>a&&match(a.name)).forEach(a=>{const x=S.repos.flatMap(r=>r.apps).find(x=>x.id===a.id);box.append(card(a.icon,a.name,a.description||a.desc||'',a.id,x?()=>installRemote(x,S.installed[a.id].repo):APPS[a.id]?null:async()=>{throw Error('Sideload the files again to update')}))});
+    }
+    if(!box.children.length)box.innerHTML='<p class="mute">Nothing here yet.</p>';
+  }
+  function draw(){
+    tabs.innerHTML='';['Discover','Repos','Installed','Sideload'].forEach(t=>{const b=el(`<button class="${t===tab?'pri':''}">${t}</button>`);b.onclick=()=>{tab=t;draw()};tabs.append(b)});
+    if(tab==='Discover'||tab==='Installed'){
+      out.innerHTML='<input placeholder="Search apps"><div id="list"></div>';
+      const i=$('input',out);i.value=q;i.oninput=()=>{q=i.value.toLowerCase();list()};list();
+    }else if(tab==='Repos'){
+      out.innerHTML='<form class="row"><input placeholder="owner/repo or GitHub link" style="flex:1;width:auto;min-width:0"><button class="pri">Add repo</button></form><p class="mute">Apps appear when an .html file has a matching .txt. See the Documentary app.</p><div></div>';
+      const f=$('form',out),b=$('button',f),box=out.lastElementChild;
+      f.onsubmit=async e=>{e.preventDefault();b.disabled=true;b.textContent='Scanning…';try{const r=await addRepo($('input',f).value);toast(`Added ${r.full}: ${r.apps.length} app(s)`);draw()}catch(err){toast(err.message);b.disabled=false;b.textContent='Add repo'}};
+      S.repos.forEach(rp=>{
+        const c=el(`<div class="card"><div class="grow"><h3>${esc(rp.full)}</h3><div>${esc(rp.desc)}</div><div class="mute">★ ${Number(rp.stars)||0} · ${rp.apps.length} app(s)${rp.partial?' · list is partial':''}</div>${rp.missing.length?`<details class="mute"><summary>${rp.missing.length} HTML file(s) skipped: no .txt</summary>${rp.missing.slice(0,30).map(esc).join('<br>')}</details>`:''}${rp.apps.length?'':'<div class="mute">No ClayOS apps yet. You can still visit or download it.</div>'}<div class="row" style="margin-top:8px"><a target="_blank" rel="noopener" href="${esc(rp.url)}">View on GitHub</a><a href="${esc(rp.url)}/archive/refs/heads/${esc(enc(rp.branch))}.zip">Download ZIP</a><button class="rf">Refresh</button><button class="rm">Remove repo</button></div></div></div>`);
+        $('.rf',c).onclick=async()=>{try{await addRepo(rp.full);toast('Refreshed');draw()}catch(e){toast(e.message)}};
+        $('.rm',c).onclick=()=>{S.repos=S.repos.filter(x=>x!==rp);save();draw()};
+        box.append(c);
+      });
+    }else{
+      out.innerHTML='<p>Test your app before publishing. Pick the <b>.html</b> and its <b>.txt</b> together.</p><input type="file" multiple accept=".html,.htm,.txt">';
+      $('input',out).onchange=async e=>{
+        const fs=[...e.target.files],h=fs.find(f=>/\.html?$/i.test(f.name));if(!h)return toast('Pick an .html file');
+        const stem=h.name.replace(/\.html?$/i,''),t=fs.find(f=>f.name.toLowerCase()===(stem+'.txt').toLowerCase());
+        if(!t)return toast('Also pick '+stem+'.txt');
+        const id='local:'+stem;closeWin(id);S.installed[id]={meta:parseTxt(await t.text(),stem),html:await h.text()};save();home();toast('Sideloaded '+stem);tab='Installed';draw();
+      };
+    }
+  }
+  storeDraw=draw;draw();return()=>storeDraw=null;
+});
+
+/* ---------- Documentary ---------- */
+const SAMPLE_TXT=`name: Tap Counter
+icon: 👆
+description: Counts your taps and remembers the total.
+author: your-name
+version: 1.0
+category: Fun`;
+const SAMPLE_HTML=`<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<body style="font-family:system-ui;text-align:center;padding:40px">
+<h1 id="n">0</h1>
+<button id="b" style="font-size:24px;padding:14px 30px">Tap</button>
+<script>
+let c = Number(localStorage.getItem('c')) || 0;
+n.textContent = c;
+b.onclick = () => { n.textContent = ++c; localStorage.setItem('c', c); };
+<\/script>`;
+function download(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+const DOCS={
+'Start here':`<p>Welcome to <b>ClayOS</b>, a tiny operating system that lives in one HTML file.</p><ul><li><b>Open apps</b> from the home screen or dock.</li><li><b>On a computer</b>, drag windows by the title bar and resize from the bottom-right corner.</li><li><b>On a phone</b>, apps fill the screen. ⌂ takes you home.</li><li><b>Boot menu</b>: tap a choice during startup. Safe mode blocks third-party apps.</li></ul>`,
+'Publish an app':`<ol style="padding-left:20px"><li>Make a <b>public</b> GitHub repo.</li><li>Add your app, e.g. <b>app.html</b>.</li><li>Add <b>app.txt</b> in the same folder. Same name, different ending.</li><li>Commit and push to the default branch.</li><li>In App Store → Repos, enter <b>yourname/yourrepo</b>.</li></ol><p>One repo can hold many apps, in any folder:</p><pre>my-repo/
+  app.html
+  app.txt
+  games/pong.html
+  games/pong.txt</pre><p>HTML files without a matching .txt are skipped and listed under the repo.</p>`,
+'The .txt file':`<pre>${esc(SAMPLE_TXT)}
+
+Any other lines are used as the
+description if none is given.</pre><ul><li>Every field is optional. Without a name, the first plain line is used.</li><li><b>icon</b> is one emoji.</li><li>Name is cut at 40 characters, description at 500.</li></ul>`,
+'Starter app':`<p>A complete working app. Download both files, then try them in App Store → Sideload.</p><div class="row"><button data-dl="h" class="pri">Get app.html</button><button data-dl="t" class="pri">Get app.txt</button></div><pre>${esc(SAMPLE_HTML)}</pre>`,
+'Know-hows':`<ul><li><b>One file is best.</b> Inline your CSS and JavaScript.</li><li><b>Relative files</b> (images, scripts, styles) load through jsDelivr, which can lag behind new commits by several hours.</li><li><b>Design for touch and mouse.</b> Use pointer events and big buttons.</li><li><b>Saving:</b> localStorage works and is private to your app, up to about 500 KB. IndexedDB and cookies do not work.</li><li><b>Sandbox:</b> apps cannot read the OS, your notes or other apps.</li><li><b>Links between pages</b> of a multi-page app may not work. Switch views with JavaScript.</li><li><b>Updates:</b> users tap Refresh on the repo, then Update on the app.</li></ul>`,
+'Fix problems':`<ul><li><b>"Rate limit":</b> GitHub allows about 60 anonymous requests an hour. Each repo scan uses 2.</li><li><b>App missing:</b> check the .txt name matches, then Refresh the repo.</li><li><b>Blank app:</b> test it in a normal browser first, then check the points in Know-hows.</li><li><b>Data not kept:</b> some browsers do not save data for local files. Host ClayOS on a website, such as GitHub Pages.</li><li><b>iPhone:</b> the Files preview may not run it. Host it online, open in Safari, then Add to Home Screen.</li></ul>`
+};
+app('docs','Documentary','📖','Guides and know-hows for users and creators',body=>{
+  body.innerHTML='<h2>Documentary</h2><div class="tabs"></div><div></div>';
+  const tabs=$('.tabs',body),out=tabs.nextElementSibling;
+  const show=k=>{out.innerHTML=`<h3>${k}</h3>`+DOCS[k];[...tabs.children].forEach(b=>b.className=b.textContent===k?'pri':'');out.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>b.dataset.dl==='h'?download('app.html',SAMPLE_HTML):download('app.txt',SAMPLE_TXT))};
+  Object.keys(DOCS).forEach(k=>{const b=el(`<button>${k}</button>`);b.onclick=()=>show(k);tabs.append(b)});
+  show('Start here');
+});
+
+/* ---------- built-in apps ---------- */
+app('notes','Notes','📝','A quiet place to write',body=>{
+  body.innerHTML='<textarea style="height:100%;resize:none;font:17px/1.7 var(--serif)" placeholder="Start writing…"></textarea>';
+  const t=body.firstChild;t.value=S.notes;t.oninput=()=>{S.notes=t.value;save()};
+});
+app('calc','Calculator','🧮','Sums, done',body=>{
+  body.innerHTML='<input readonly style="font-size:30px;text-align:right" value=""><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px"></div>';
+  const i=$('input',body),g=i.nextSibling;
+  ['C','(',')','/','7','8','9','*','4','5','6','-','1','2','3','+','0','.','⌫','='].forEach(k=>{const b=el(`<button style="font-size:21px;padding:11px" class="${k==='='?'pri':''}">${k}</button>`);b.onclick=()=>{
+    if(i.value==='Error')i.value='';
+    if(k==='C')i.value='';else if(k==='⌫')i.value=i.value.slice(0,-1);
+    else if(k==='='){try{if(!/^[\d+\-*/.() ]+$/.test(i.value)||/\*\*|\/\//.test(i.value))throw 0;const v=Function('"use strict";return('+i.value.replace(/\b0+(?=\d)/g,'')+')')();i.value=Number.isFinite(v)?+v.toPrecision(12):'Error'}catch(e){i.value='Error'}}
+    else i.value+=k};g.append(b)});
+});
+app('term','Terminal','⌨️','Type help to begin',body=>{
+  body.innerHTML='<pre style="min-height:80%;white-space:pre-wrap">ClayOS shell. Type help.\n</pre><form><input autocomplete="off" autocapitalize="off" placeholder="$"></form>';
+  const out=$('pre',body),i=$('input',body);
+  const cmds={help:()=>'help, apps, open <id>, repo <owner/name>, date, echo, neofetch, theme, clear, reboot',
+    apps:()=>myApps().join('\n'),open:a=>info(a)?(launch(a),'opening '+a):'no such app',date:()=>new Date().toString(),echo:a=>a,
+    neofetch:()=>`ClayOS 1.0\nScreen: ${innerWidth}x${innerHeight}\nApps: ${myApps().length}\nRepos: ${S.repos.length}\nUptime: ${Math.round(performance.now()/1000)}s`,
+    theme:()=>{S.settings.theme=S.settings.theme==='dark'?'light':'dark';apply();save();return 'theme: '+S.settings.theme},
+    repo:async a=>{const r=await addRepo(a);storeDraw&&storeDraw();return `added ${r.full} (${r.apps.length} apps)`},
+    reboot:()=>{flush();setTimeout(()=>location.reload(),300);return 'rebooting…'},clear:()=>{out.textContent='';return ''}};
+  $('form',body).onsubmit=async e=>{e.preventDefault();const line=i.value.trim();i.value='';if(!line)return;const [c,...r]=line.split(' ');out.textContent+='$ '+line+'\n';let res;try{res=Object.hasOwn(cmds,c)?await cmds[c](r.join(' ')):'command not found: '+c}catch(err){res=err.message}if(res)out.textContent+=res+'\n';body.scrollTop=body.scrollHeight};
+});
+app('settings','Settings','⚙️','Make it yours',body=>{
+  const s=S.settings;
+  body.innerHTML=`<h2>Settings</h2><p>Your name</p><input id="nm" value="${esc(s.name)}"><p>Theme</p><div class="row" id="th"><button data-v="light">Light</button><button data-v="dark">Dark</button></div><p>Wallpaper</p><div class="row" id="wp"><button data-v="w1">Meadow</button><button data-v="w2">Dusk</button><button data-v="w3">Ripples</button></div><p>Accent</p><input type="color" id="ac" value="${esc(s.acc)}" style="width:70px;height:40px;padding:3px"><p><label><input type="checkbox" id="qk" style="width:auto" ${s.quick?'checked':''}> Quick boot</label></p><div class="row"><button id="rb">Reboot</button><button id="rs">Erase everything</button></div>`;
+  $('#nm',body).oninput=e=>{s.name=e.target.value;save();home()};
+  [['#th','theme'],['#wp','wall']].forEach(([q,k])=>$(q,body).onclick=e=>{if(e.target.dataset.v){s[k]=e.target.dataset.v;apply();save()}});
+  $('#ac',body).oninput=e=>{s.acc=e.target.value;apply();save()};
+  $('#qk',body).onchange=e=>{s.quick=e.target.checked;save()};
+  $('#rb',body).onclick=()=>{flush();setTimeout(()=>location.reload(),200)};
+  $('#rs',body).onclick=()=>{if(confirm('Erase all apps, notes and settings?')){S=fresh();flush();setTimeout(()=>location.reload(),300)}};
+});
+app('snake','Snake','🐍','Swipe or use arrow keys',body=>{
+  body.innerHTML='<div style="text-align:center"><p>Score <b>0</b> · swipe or arrows</p><canvas width="300" height="300" style="width:min(100%,380px);background:var(--card);border:1px solid var(--line);border-radius:14px;touch-action:none"></canvas></div>';
+  const c=$('canvas',body),x=c.getContext('2d'),sc=$('b',body);let s,d,next,food,start;
+  const place=()=>{do food=[Math.random()*15|0,Math.random()*15|0];while(s.some(p=>p+''===food+''))};
+  const reset=()=>{s=[[7,7]];d=next=[1,0];sc.textContent=0;place()};
+  const turn=(a,b)=>{if(a!==-d[0]||b!==-d[1])next=[a,b]};
+  const keys={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
+  const key=e=>{if(keys[e.key]&&!body.closest('.win').hidden){e.preventDefault();turn(...keys[e.key])}};
+  addEventListener('keydown',key);
+  c.onpointerdown=e=>start=[e.clientX,e.clientY];
+  c.onpointerup=e=>{if(!start)return;const a=e.clientX-start[0],b=e.clientY-start[1];if(Math.abs(a)+Math.abs(b)>15)Math.abs(a)>Math.abs(b)?turn(Math.sign(a),0):turn(0,Math.sign(b))};
+  reset();
+  const t=setInterval(()=>{if(body.closest('.win')?.hidden)return;d=next;const h=[(s[0][0]+d[0]+15)%15,(s[0][1]+d[1]+15)%15];if(s.some(p=>p+''===h+'')){toast('Game over: '+(s.length-1));return reset()}s.unshift(h);if(h+''===food+''){sc.textContent=s.length-1;place()}else s.pop();x.clearRect(0,0,300,300);x.fillStyle='#8a9a72';x.fillRect(food[0]*20+3,food[1]*20+3,14,14);x.fillStyle=S.settings.acc;s.forEach(p=>x.fillRect(p[0]*20+1,p[1]*20+1,18,18))},140);
+  return()=>{clearInterval(t);removeEventListener('keydown',key)};
+},true);
+app('sketch','Sketch','🎨','Draw with finger or mouse',body=>{
+  body.innerHTML='<div class="row" style="margin-bottom:8px"><input type="color" value="#c8623f" style="width:54px;height:36px;padding:2px"><input type="range" min="2" max="30" value="6" style="width:120px"><button>Clear</button><button>Save PNG</button></div><canvas width="900" height="900" style="width:100%;max-width:600px;background:#fff;border-radius:12px;touch-action:none"></canvas>';
+  const [col,size]=body.querySelectorAll('input'),[clr,sv]=body.querySelectorAll('button'),c=$('canvas',body),x=c.getContext('2d');let last;
+  const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*900/r.width,(e.clientY-r.top)*900/r.height]};
+  const line=(a,b)=>{x.strokeStyle=col.value;x.lineWidth=size.value*1.5;x.lineCap='round';x.beginPath();x.moveTo(...a);x.lineTo(...b);x.stroke()};
+  c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);last=pos(e);line(last,last)};
+  c.onpointermove=e=>{if(last){const p=pos(e);line(last,p);last=p}};
+  c.onpointerup=c.onpointercancel=()=>last=null;
+  clr.onclick=()=>x.clearRect(0,0,900,900);
+  sv.onclick=()=>{const a=document.createElement('a');a.href=c.toDataURL();a.download='sketch.png';a.click()};
+},true);
+app('focus','Focus','⏳','A calm 25 minute timer',body=>{
+  body.innerHTML='<div style="text-align:center;padding-top:30px"><h1 style="font-size:72px">25:00</h1><div class="row" style="justify-content:center"><button class="pri">Start</button><button>Reset</button></div></div>';
+  const h=$('h1',body),[go,rs]=body.querySelectorAll('button');let left=1500,end=0;
+  const show=()=>h.textContent=String(left/60|0).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
+  const t=setInterval(()=>{if(!end)return;left=Math.max(0,Math.round((end-Date.now())/1000));show();if(!left){end=0;go.textContent='Start';toast('Focus session done. Take a break.')}},250);
+  go.onclick=()=>{if(end){end=0;go.textContent='Start'}else{if(!left)left=1500;end=Date.now()+left*1000;go.textContent='Pause'}};
+  rs.onclick=()=>{end=0;left=1500;go.textContent='Start';show()};
+  return()=>clearInterval(t);
+},true);
+
+/* ---------- boot ---------- */
+function apply(){const s=S.settings;document.documentElement.dataset.theme=s.theme;document.documentElement.style.setProperty('--acc',s.acc);$('#desk').className=s.wall}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function boot(){
+  const loading=load(),b=$('#boot');
+  const say=t=>b.append(el(`<div>${esc(t)}</div>`));
+  say('CLAYLOADER v1.0');
+  for(const t of ['cpu ........ your browser','memory ..... plenty','kiln ....... warm']){await wait(180);say(t)}
+  await loading;apply();
+  const mode=await new Promise(done=>{
+    const opts=[['Start ClayOS','normal'],['Safe mode','safe'],['Verbose boot','verbose']];
+    say(' ');let sel=0,left=S.settings.quick?1:4;
+    const btns=opts.map(([n,m])=>{const x=el(`<button>${n}</button>`);x.onclick=()=>end(m);b.append(x);return x});
+    const hint=el('<div></div>');b.append(hint);
+    const draw=()=>{btns.forEach((x,i)=>x.className=i===sel?'sel':'');hint.textContent=left>0?`Booting in ${left}s · ↑ ↓ Enter`:'↑ ↓ Enter to choose'};
+    const t=setInterval(()=>{if(left>0&&!--left)end(opts[sel][1]);else draw()},1000);
+    const key=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){sel=(sel+(e.key==='ArrowDown'?1:2))%3;left=0;draw()}else if(e.key==='Enter'){e.preventDefault();end(opts[sel][1])}};
+    addEventListener('keydown',key);
+    function end(m){clearInterval(t);removeEventListener('keydown',key);btns.forEach(x=>x.disabled=true);done(m)}
+    draw();
+  });
+  safe=mode==='safe';
+  if(mode==='verbose')for(const t of ['mounting /home','loading window manager','starting sandbox','opening the shop','polishing icons']){say('[  ok  ] '+t);await wait(300)}
+  const sp=$('#splash');sp.hidden=false;b.remove();home();
+  await wait(S.settings.quick?700:2000);sp.style.opacity=0;await wait(500);sp.remove();
+}
+setInterval(()=>$('#clock').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),1000);
+boot();
+</script>
+</body>
+</html>
